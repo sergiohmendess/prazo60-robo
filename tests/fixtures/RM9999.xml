@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- RPI fictícia no formato do manual oficial "layout .xml da RPI Marcas" v1.03. Dados inventados para teste. -->
+<revista numero="9999" data="01/12/2026">
+  <processo numero="900000001" data-deposito="10/09/2026">
+    <despachos>
+      <despacho codigo="IPAS009" nome="Publicação de pedido de registro para oposição (exame formal concluído)"/>
+    </despachos>
+    <titulares><titular nome-razao-social="Nutri Mais Alimentos Ltda" pais="BR" uf="SP"/></titulares>
+    <marca apresentacao="Nominativa" natureza="De Produto"><nome>NUTRIMAIS</nome></marca>
+    <classe-nice codigo="29" edicao="12"><especificacao>Carnes, peixes...</especificacao></classe-nice>
+    <procurador>ESCRITORIO ALFA MARCAS LTDA</procurador>
+  </processo>
+  <processo numero="900000002" data-deposito="11/09/2026">
+    <despachos>
+      <despacho codigo="IPAS009" nome="Publicação de pedido de registro para oposição (exame formal concluído)"/>
+    </despachos>
+    <titulares><titular nome-razao-social="Fulano de Tal" pais="BR" uf="RJ"/></titulares>
+    <marca apresentacao="Mista" natureza="De Serviço"><nome>Bella Vitta Estética</nome></marca>
+    <classe-nice codigo="44" edicao="12"><especificacao>Salão de beleza</especificacao></classe-nice>
+    <procurador>Escritório Alfa Marcas Ltda</procurador>
+  </processo>
+  <processo numero="900000003">
+    <despachos>
+      <despacho codigo="IPAS270" nome="Petição">
+        <texto-complementar>Exigência cumprida</texto-complementar>
+      </despacho>
+    </despachos>
+    <titulares><titular nome-razao-social="Beta Comércio SA" pais="BR" uf="MG"/></titulares>
+    <marca apresentacao="Nominativa" natureza="De Produto"><nome>ZETA</nome></marca>
+    <classe-nice codigo="25" edicao="12"><especificacao>Roupas</especificacao></classe-nice>
+    <procurador>MARIA SOUZA (AGENTE)</procurador>
+    <protocolo><procurador>OUTRO PROCURADOR DA PETICAO</procurador></protocolo>
+  </processo>
+  <processo numero="900000004" data-deposito="12/09/2026">
+    <despachos>
+      <despacho codigo="IPAS009" nome="Publicação de pedido de registro para oposição (exame formal concluído)"/>
+    </despachos>
+    <titulares><titular nome-razao-social="Sem Procurador ME" pais="BR" uf="BA"/></titulares>
+    <marca apresentacao="Figurativa" natureza="De Produto"/>
+    <classe-nice codigo="30" edicao="12"><especificacao>Café</especificacao></classe-nice>
+  </processo>
+</revista>

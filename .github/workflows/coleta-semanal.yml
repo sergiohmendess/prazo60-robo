@@ -1,0 +1,51 @@
+name: Coleta semanal da RPI
+
+# Toda terça às 18h (horário de Brasília = 21h UTC), depois que a RPI sai.
+# Também pode ser disparado à mão na aba "Actions" do GitHub.
+on:
+  schedule:
+    - cron: "17 21 * * 2"
+  workflow_dispatch:
+    inputs:
+      ultimas:
+        description: "Quantas edições ler"
+        default: "8"
+
+permissions:
+  contents: read
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Guardar RPIs já baixadas entre execuções
+        uses: actions/cache@v4
+        with:
+          path: dados
+          key: rpi-${{ github.run_id }}
+          restore-keys: rpi-
+
+      - name: Testes
+        run: |
+          pip install pytest
+          python -m pytest -q
+
+      - name: Planilha de procuradores
+        shell: bash  # ativa pipefail: se o script falhar, o job falha e o GitHub avisa por e-mail
+        run: |
+          mkdir -p saida
+          python -m prazo60 procuradores --ultimas "${{ github.event.inputs.ultimas || '8' }}" | tee saida/estatisticas.json
+
+      - name: Publicar resultado para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: procuradores-${{ github.run_number }}
+          path: saida/
+          retention-days: 30

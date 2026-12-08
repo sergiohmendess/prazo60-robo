@@ -1,0 +1,6 @@
+dados/
+saida/
+__pycache__/
+.pytest_cache/
+*.part
+.env
