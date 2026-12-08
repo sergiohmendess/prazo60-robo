@@ -12,7 +12,11 @@ on:
         default: "8"
 
 permissions:
-  contents: read
+  contents: write  # só para gravar painel/dados.json no repositório
+
+concurrency:
+  group: coleta
+  cancel-in-progress: false  # nunca duas coletas ao mesmo tempo
 
 jobs:
   coletar:
@@ -42,6 +46,24 @@ jobs:
         run: |
           mkdir -p saida
           python -m prazo60 procuradores --ultimas "${{ github.event.inputs.ultimas || '8' }}" | tee saida/estatisticas.json
+
+      - name: Dados do painel (alvos e amostras)
+        shell: bash
+        run: |
+          python -m prazo60 painel --ultimas "${{ github.event.inputs.ultimas || '8' }}" --saida painel/dados.json
+          # Guarda só as 10 edições mais recentes, para o cache não crescer para sempre.
+          ls dados/RM*.zip | sort | head -n -10 | xargs -r rm -f
+
+      - name: Gravar dados do painel no repositório
+        shell: bash
+        run: |
+          git config user.name "prazo60-robo"
+          git config user.email "prazo60-robo@users.noreply.github.com"
+          git add painel/dados.json
+          if git diff --cached --quiet; then echo "Painel sem mudanças."; exit 0; fi
+          git commit -m "robô: dados do painel (execução #${{ github.run_number }})"
+          for t in 1 2 3; do git pull --rebase -q && git push -q && exit 0; sleep 5; done
+          echo "Não consegui gravar o painel" >&2; exit 1
 
       - name: Publicar resultado para download
         uses: actions/upload-artifact@v4

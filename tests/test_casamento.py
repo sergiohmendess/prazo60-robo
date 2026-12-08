@@ -60,6 +60,16 @@ def test_identica_em_classe_diferente_fica_no_limiar():
     assert r.nota == 70 and "classes diferentes" in r.motivo
 
 
+@pytest.mark.parametrize("carteira,nova,ca,cb", DEVE_ALERTAR + NAO_DEVE_ALERTAR)
+def test_atalho_do_minimo_nao_muda_o_alerta(carteira, nova, ca, cb):
+    # A triagem rápida do painel (minimo=70) tem que dar o mesmo alerta que a comparação completa.
+    completo = comparar(carteira, nova, [ca], [cb])
+    rapido = comparar(carteira, nova, [ca], [cb], minimo=70)
+    assert completo.alerta == rapido.alerta
+    if rapido.alerta:
+        assert rapido.nota == completo.nota
+
+
 def test_marca_sem_nome_nao_casa():
     assert comparar("NUTRIMAX", "", ["29"], ["29"]).nota == 0
 

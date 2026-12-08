@@ -77,6 +77,22 @@ def cmd_casar(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_painel(args: argparse.Namespace) -> int:
+    from . import painel
+    arquivos = [Path(a) for a in args.arquivos] or sorted(Path(args.pasta).glob("RM*.zip"))[-args.ultimas:]
+    if not arquivos:
+        print("Nenhuma RPI encontrada para o painel.", file=sys.stderr)
+        return 1
+    sinal = painel.ler_sinalizados(Path(args.sinalizados))
+    dados = painel.gerar(arquivos, sinal, max_alvos=args.alvos)
+    painel.salvar(dados, Path(args.saida))
+    com_colisao = sum(1 for a in dados["alvos"] if a["colisoes"])
+    print(json.dumps({"alvos": len(dados["alvos"]), "alvos_com_colisao": com_colisao,
+                      "pedidos_abertos": dados["estatisticas"]["pedidos_abertos_para_oposicao"],
+                      "arquivo": args.saida}, ensure_ascii=False))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="prazo60")
     sub = ap.add_subparsers(dest="comando", required=True)
@@ -94,6 +110,15 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--limiar", type=int, default=70)
     b.add_argument("--saida", default="saida/colisoes.csv")
     b.set_defaults(func=cmd_casar)
+
+    c = sub.add_parser("painel", help="gera painel/dados.json (alvos e amostras)")
+    c.add_argument("arquivos", nargs="*")
+    c.add_argument("--pasta", default="dados")
+    c.add_argument("--ultimas", type=int, default=8)
+    c.add_argument("--alvos", type=int, default=40)
+    c.add_argument("--sinalizados", default="config/sinalizados.txt")
+    c.add_argument("--saida", default="painel/dados.json")
+    c.set_defaults(func=cmd_painel)
 
     args = ap.parse_args(argv)
     return args.func(args)

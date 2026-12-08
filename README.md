@@ -16,6 +16,28 @@ Versão atual: **0.1 — semana 1 (validação)**. Ainda não há site, painel n
 A carteira é um CSV com as colunas `marca;classes;cliente;processo`
 (classes separadas por espaço; `processo` é opcional e evita casar o cliente com ele mesmo).
 
+| `python -m prazo60 painel` | Gera `painel/dados.json`: 40 escritórios-alvo e a amostra de colisões de cada um (pedidos de terceiros ainda no prazo) | `painel/dados.json` |
+
+## Painel de controle (`painel/index.html`)
+
+Uma página só, que roda no seu navegador e conversa direto com o GitHub:
+
+- robô ao vivo: etapas acendendo enquanto a coleta roda, histórico, próxima execução
+- botão **Rodar coleta agora**
+- números-chave, funil comercial e fila **Esperando sua decisão** (aprovar contato, descartar, liberar sinalizado)
+- lista de escritórios-alvo com busca e ficha de cada um: etapa, e-mail, valor, anotações, amostra de colisões e botão para copiar a amostra como texto
+- registro de atividades
+
+O que você faz no painel é gravado em `painel/crm.json` no repositório. O painel **nunca envia e-mail**:
+aprovar contato só marca o escritório; o envio é seu.
+
+**Como abrir:** baixe `painel/index.html` (botão "Download raw file" no GitHub), abra no navegador e
+cole um token de acesso fino (fine-grained) com acesso só a este repositório e permissão
+Read and write em `Contents` e `Actions`. O token fica guardado só nesse navegador; o botão
+"Conexão" → "Esquecer token" apaga.
+
+Escritórios em `config/sinalizados.txt` aparecem marcados e fora da lista de alvos até você liberar.
+
 ## Como rodar no seu computador (Windows)
 
 1. Instale o Python 3.12 em python.org (marque "Add Python to PATH").

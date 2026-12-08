@@ -15,6 +15,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 from difflib import SequenceMatcher
+from functools import lru_cache
 
 # Palavras que quase nunca dão distintividade a uma marca.
 PALAVRAS_GENERICAS = {
@@ -83,16 +84,29 @@ class Resultado:
         return self.nota >= LIMIAR_ALERTA
 
 
+@lru_cache(maxsize=500_000)
+def preparar(marca: str) -> tuple[str, str]:
+    """(grafia normalizada, som) sem espaços. Em cache: cada marca é calculada uma vez só."""
+    return _sem_espaco(normalizar(marca)), _sem_espaco(fonetica(marca))
+
+
 def comparar(marca_carteira: str, marca_nova: str,
              classes_carteira: list[str] | None = None,
-             classes_nova: list[str] | None = None) -> Resultado:
-    na, nb = normalizar(marca_carteira), normalizar(marca_nova)
-    fa, fb = _sem_espaco(fonetica(marca_carteira)), _sem_espaco(fonetica(marca_nova))
+             classes_nova: list[str] | None = None,
+             minimo: int | None = None) -> Resultado:
+    """Compara duas marcas. Com `minimo`, desiste cedo (nota 0) quando a nota não
+    tem como chegar a esse valor: usado na triagem em massa do painel."""
+    ga, fa = preparar(marca_carteira)
+    gb, fb = preparar(marca_nova)
     if not fa or not fb:
         return Resultado(0, "sem nome comparável (figurativa ou só palavras genéricas)", False)
 
+    ca, cb = set(classes_carteira or []), set(classes_nova or [])
+    mesma = bool(ca & cb)
+    fator = 0.7 if (ca and cb and not mesma) else 1.0
+
     motivos: list[tuple[int, str]] = []
-    if _sem_espaco(na) == _sem_espaco(nb):
+    if ga == gb:
         motivos.append((100, "grafia idêntica"))
     if fa == fb:
         motivos.append((95, "som idêntico"))
@@ -102,15 +116,16 @@ def comparar(marca_carteira: str, marca_nova: str,
     rad = _radical(fa, fb)
     if rad >= 5 or (rad >= 4 and rad >= 0.6 * min(len(fa), len(fb))):
         motivos.append((min(80, 55 + 5 * rad), f"radical comum de {rad} letras"))
-    similar = SequenceMatcher(None, fa, fb).ratio()
+    sm = SequenceMatcher(None, fa, fb)
+    if minimo is not None and not motivos and round(sm.quick_ratio() * 90 * fator) < minimo:
+        return Resultado(0, "abaixo do mínimo", mesma)  # limite superior já não alcança
+    similar = sm.ratio()
     motivos.append((round(similar * 90), f"som {round(similar * 100)}% parecido"))
 
     base, motivo = max(motivos)
 
-    ca, cb = set(classes_carteira or []), set(classes_nova or [])
-    mesma = bool(ca & cb)
-    if ca and cb and not mesma:
-        base = round(base * 0.7)
+    if fator < 1:
+        base = round(base * fator)
         motivo += "; classes diferentes"
     elif mesma:
         motivo += "; mesma classe"

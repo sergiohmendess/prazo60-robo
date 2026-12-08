@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prazo60 · Central</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sala de operação sóbria; números primeiro, ações à mão.
+   IDEA: a primeira página de um jornal de prazos: o robô, o funil e a fila de decisões.
+   PICTURE: o robô ao vivo (etapas acendendo) e o funil comercial em barras.
+   COLOUR/TYPE: fundo rosado de jornal, tinta escura, petróleo para ação, bordô para prazo e alerta. Libre Franklin.
+   LAYOUT: faixa do robô no topo, números-chave, funil e fila; alvos à esquerda, ficha do escritório à direita. */
+:root{color-scheme:light dark;--bg:light-dark(#fff1ec,#1c1512);--card:light-dark(#ffffff,#271e1a);--ink:light-dark(#1a1817,#f4ece8);--mute:light-dark(#6b625e,#b3a7a1);--line:light-dark(#ecd6cd,#3a2e29);--teal:light-dark(#0d7680,#4fb7bf);--claret:light-dark(#990f3d,#ff7a9c);--ok:light-dark(#1d7a3a,#5fd38a);--warn:light-dark(#9a6200,#f1b44c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.1;margin:0}h2{font-size:20px;margin-bottom:12px}
+button,select,input,textarea{font:inherit;color:inherit}
+.btn{min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff}.btn.del{color:var(--claret)}
+.btn:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.wrap{max-width:1320px;margin:0 auto;padding:0 max(3vw,14px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.mute{color:var(--mute)}.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid var(--line);white-space:nowrap}
+@media(max-width:600px){header{position:static}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:7.5em!important;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:12px}.stack td:empty{display:none}.stack td.vazio{padding-inline-start:0!important}.stack td.vazio::before{content:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-block:10px}
+header h1{font-size:22px;margin-right:auto}header h1 small{font-weight:400;font-size:14px;color:var(--mute)}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mute)}.dot.on{background:var(--ok);animation:pulse 2s infinite}.dot.err{background:var(--claret)}
+@keyframes pulse{50%{opacity:.35}}
+@media(max-width:600px){header{position:static}}
+</style>
+<header><div class="wrap">
+  <h1>Prazo60 <small>· central de controle</small></h1>
+  <span class="live"><span class="dot" id="dot"></span><span id="liveTxt">desconectado</span></span>
+  <button class="btn" id="bAtualizar">Atualizar</button>
+  <button class="btn pri" id="bRodar">Rodar coleta agora</button>
+  <button class="btn" id="bConfig">Conexão</button>
+</div></header>
+
+<style>
+#setup{max-width:640px;margin:40px auto}#setup label{display:block;font-weight:600;margin:14px 0 4px}
+#setup input{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+#setup ol{padding-left:20px}#setup code{background:var(--bg);padding:1px 5px;border-radius:4px}
+.erro{color:var(--claret);font-weight:600}
+</style>
+<section id="setup" class="card" hidden>
+  <h2>Conectar ao seu repositório</h2>
+  <p>O painel conversa direto com o GitHub. O token fica guardado só neste navegador, neste computador.</p>
+  <ol>
+    <li>Abra <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>.</li>
+    <li>Em <b>Repository access</b>, escolha <b>Only select repositories</b> → <code>prazo60-robo</code>.</li>
+    <li>Em <b>Permissions</b>, dê <b>Read and write</b> para <code>Contents</code> e <code>Actions</code>.</li>
+    <li>Gere, copie e cole abaixo.</li>
+  </ol>
+  <label for="fRepo">Repositório</label><input id="fRepo" value="sergiohmendess/prazo60-robo" autocomplete="off">
+  <label for="fToken">Token</label><input id="fToken" type="password" placeholder="github_pat_..." autocomplete="off">
+  <p id="setupErro" class="erro"></p>
+  <button class="btn pri" id="bSalvar">Conectar</button> <button class="btn del" id="bEsquecer">Esquecer token</button>
+</section>
+
+<main id="app" hidden>
+
+<style>
+.robo{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;padding-block:20px}
+@media(max-width:860px){.robo{grid-template-columns:1fr}}
+.estado{font-size:30px;font-weight:800;line-height:1.1;margin:4px 0 6px}
+.passos{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
+.passos li{display:flex;gap:10px;align-items:center}
+.ic{width:20px;height:20px;border-radius:50%;flex:none;border:2px solid var(--line);display:grid;place-items:center;font-size:12px;color:#fff}
+.ic.ok{background:var(--ok);border-color:var(--ok)}.ic.run{border-color:var(--warn);border-top-color:transparent;animation:gira 1s linear infinite}.ic.fail{background:var(--claret);border-color:var(--claret)}
+@keyframes gira{to{transform:rotate(360deg)}}
+.hist{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.hist a{width:26px;height:26px;border-radius:6px;display:block;background:var(--line)}
+.hist a.success{background:var(--ok)}.hist a.failure{background:var(--claret)}.hist a.run{background:var(--warn)}
+</style>
+<section class="wrap robo">
+  <div class="card">
+    <div class="mute">Robô de coleta</div>
+    <div class="estado" id="roboEstado">—</div>
+    <div class="mute" id="roboSub"></div>
+    <ul class="passos" id="roboPassos"></ul>
+  </div>
+  <div class="card">
+    <div class="mute">Últimas execuções</div>
+    <div class="hist" id="roboHist"></div>
+    <p class="mute" id="roboProx" style="margin-bottom:0"></p>
+    <p class="mute" id="dadosInfo" style="margin:4px 0 0"></p>
+  </div>
+</section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi b{display:block;font-size:clamp(26px,3vw,34px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi span{font-size:13px;color:var(--mute)}.kpi.alerta b{color:var(--claret)}
+</style>
+<section class="wrap"><div class="kpis" id="kpis"></div></section>
+
+<style>
+.duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding-block:20px;align-items:start}
+@media(max-width:860px){.duas{grid-template-columns:1fr}}
+.barra{display:grid;grid-template-columns:150px minmax(0,1fr) 48px;gap:10px;align-items:center;margin:6px 0}
+.barra i{display:block;height:16px;border-radius:4px;background:var(--teal)}.barra .q{font-variant-numeric:tabular-nums;text-align:right}
+.fila{list-style:none;padding:0 4px 0 0;margin:0;display:grid;gap:8px;max-height:460px;overflow-y:auto}
+.fila li{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fila li div{flex:1 1 100%}.fila .btn{min-height:36px;padding:6px 12px}.vazio{color:var(--mute);padding:8px 0}
+</style>
+<section class="wrap duas">
+  <div class="card"><h2>Funil comercial</h2><div id="funil"></div></div>
+  <div class="card"><h2>Esperando sua decisão <span class="pill" id="filaN">0</span></h2>
+    <p class="mute" style="margin-top:-6px">Nada sai daqui sem você. Aprovar contato só libera o escritório na lista; o envio é seu.</p>
+    <ul class="fila" id="fila"></ul></div>
+</section>
+
+<style>
+.mesa{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;padding-bottom:20px}
+@media(max-width:980px){.mesa{grid-template-columns:1fr}}
+.filtros{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.filtros input,.filtros select{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+.filtros input{flex:1 1 200px}
+.tab{width:100%;border-collapse:collapse;font-size:14px}.tab th{text-align:left;font-size:12px;color:var(--mute);font-weight:600;padding:6px;border-bottom:1px solid var(--line)}
+.tab td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.tab tbody tr{cursor:pointer}.tab tbody tr:hover,.tab tr.sel{background:var(--bg)}
+.scroll{overflow-x:auto;max-height:620px;overflow-y:auto}
+.ficha h3{font-size:22px;margin-bottom:4px}.ficha .linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.ficha label{font-size:12px;color:var(--mute);display:block;margin-top:10px}
+.ficha select,.ficha input,.ficha textarea{width:100%;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+.ficha textarea{min-height:70px}
+.nota{font-weight:800;font-variant-numeric:tabular-nums}.nota.alta{color:var(--claret)}
+.prazo{white-space:nowrap}.prazo.urg{color:var(--claret);font-weight:600}
+</style>
+<section class="wrap mesa">
+  <div class="card">
+    <h2>Escritórios-alvo</h2>
+    <div class="filtros">
+      <input id="busca" type="search" placeholder="Buscar escritório ou marca" aria-label="Buscar">
+      <select id="fStatus" aria-label="Filtrar por etapa"><option value="">Todas as etapas</option></select>
+    </div>
+    <div class="scroll"><table class="tab stack"><thead><tr><th>Escritório</th><th class="num">Processos</th><th class="num">Novos</th><th class="num">Colisões</th><th>Etapa</th></tr></thead><tbody id="alvos"></tbody></table></div>
+  </div>
+  <div class="card ficha" id="ficha"><p class="vazio">Escolha um escritório na lista para ver a amostra de colisões.</p></div>
+</section>
+
+<style>.log{list-style:none;padding:0;margin:0;font-size:14px}.log li{padding:6px 0;border-bottom:1px solid var(--line)}.log time{color:var(--mute);margin-right:8px;font-variant-numeric:tabular-nums}</style>
+<section class="wrap duas" style="padding-top:0">
+  <div class="card"><h2>Tamanho dos procuradores</h2><p class="mute" style="margin-top:-6px">Processos com movimentação nas edições lidas.</p><div id="faixas"></div></div>
+  <div class="card"><h2>Registro de atividades</h2><ul class="log" id="log"></ul></div>
+</section>
+</main>
+
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>
+{
+const ETAPAS=["novo","aprovado para contato","contatado","respondeu","piloto","pagante","descartado"];
+const WF="coleta-semanal.yml", ARQ_CRM="painel/crm.json", ARQ_DADOS="painel/dados.json", ARQ_SINAL="config/sinalizados.txt";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>Number(n||0).toLocaleString("pt-BR");
+const dataBR=s=>{if(!s)return"";const[a,m,d]=s.slice(0,10).split("-");return`${d}/${m}/${a}`};
+const horaBR=s=>s?new Date(s).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"";
+let cfg={repo:"",token:""}, dados=null, crm=null, crmSha=null, runs=[], sel=null, timer=null;
+try{cfg=JSON.parse(localStorage.getItem("prazo60")||"{}")||{}}catch(e){}
+
+async function gh(caminho,op={}){
+  const r=await fetch(`https://api.github.com/repos/${cfg.repo}${caminho?"/"+caminho:""}`,{...op,headers:{Authorization:`Bearer ${cfg.token}`,Accept:op.accept||"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",...(op.body?{"Content-Type":"application/json"}:{})}});
+  if(r.status===404&&op.permitir404)return null;
+  if(!r.ok){const t=await r.text();throw new Error(`GitHub ${r.status}: ${t.slice(0,160)}`)}
+  if(r.status===204)return{};
+  return op.accept==="application/vnd.github.raw+json"?r.text():r.json();
+}
+const b64=s=>{const b=new TextEncoder().encode(s);let x="";for(const c of b)x+=String.fromCharCode(c);return btoa(x)};
+const deb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,"")),c=>c.charCodeAt(0)));
+
+function estado(t,ok){$("liveTxt").textContent=t;$("dot").className="dot "+(ok===true?"on":ok===false?"err":"")}
+
+async function carregarCrm(){
+  const f=await gh(`contents/${ARQ_CRM}`,{permitir404:true});
+  if(f){crm=JSON.parse(deb64(f.content));crmSha=f.sha}else{crm={versao:1,alvos:{},log:[]};crmSha=null}
+}
+async function salvarCrm(acao,detalhe){
+  crm.log=[{quando:new Date().toISOString(),acao,detalhe},...(crm.log||[])].slice(0,300);
+  for(let t=0;t<2;t++){
+    try{
+      const r=await gh(`contents/${ARQ_CRM}`,{method:"PUT",body:JSON.stringify({message:`painel: ${acao} — ${detalhe}`.slice(0,120),content:b64(JSON.stringify(crm,null,1)),...(crmSha?{sha:crmSha}:{})})});
+      crmSha=r.content.sha;render();return;
+    }catch(e){
+      if(t===0&&/409|422/.test(e.message)){const meu=crm;await carregarCrm();crm.alvos={...crm.alvos,...meu.alvos};crm.log=meu.log;continue}
+      alert2("Não salvou: "+e.message);await carregarCrm();render();return;
+    }
+  }
+}
+function alert2(t){estado(t,false)}
+
+async function carregarTudo(){
+  estado("atualizando…");
+  try{
+    const [d,r]=await Promise.all([
+      gh(`contents/${ARQ_DADOS}`,{accept:"application/vnd.github.raw+json",permitir404:true}),
+      gh(`actions/workflows/${WF}/runs?per_page=12`)
+    ]);
+    dados=d?JSON.parse(d):null; runs=r.workflow_runs||[];
+    await carregarCrm();
+    await carregarPassos();
+    render();
+    estado("ao vivo · "+new Date().toLocaleTimeString("pt-BR",{timeStyle:"short"}),true);
+  }catch(e){estado(e.message,false); if(/401|403/.test(e.message)){mostrarSetup("Token sem permissão ou expirado: "+e.message)}}
+  agendar();
+}
+let passos=[];
+async function carregarPassos(){
+  passos=[];const r=runs[0];if(!r)return;
+  const j=await gh(`actions/runs/${r.id}/jobs`);passos=(j.jobs?.[0]?.steps)||[];
+}
+function agendar(){clearTimeout(timer);const rodando=runs[0]&&runs[0].status!=="completed";timer=setTimeout(rodando?atualizarRobo:carregarTudo,rodando?8000:60000)}
+async function atualizarRobo(){
+  try{const ant=runs[0]?.status;const r=await gh(`actions/workflows/${WF}/runs?per_page=12`);runs=r.workflow_runs||[];await carregarPassos();
+    if(ant&&ant!=="completed"&&runs[0]?.status==="completed"){return carregarTudo()}
+    renderRobo();estado("ao vivo · robô rodando",true)}catch(e){estado(e.message,false)}
+  agendar();
+}
+
+function proximaTerca(){const d=new Date();const alvo=new Date(d);alvo.setHours(18,17,0,0);let dif=(2-d.getDay()+7)%7;if(dif===0&&d>alvo)dif=7;alvo.setDate(d.getDate()+dif);return alvo}
+
+function renderRobo(){
+  const r=runs[0];
+  if(!r){$("roboEstado").textContent="Ainda não rodou";$("roboSub").textContent="";$("roboPassos").innerHTML="";}
+  else{
+    const rod=r.status!=="completed";
+    $("roboEstado").textContent=rod?"Rodando agora":r.conclusion==="success"?"Última coleta ok":"Última coleta falhou";
+    $("roboEstado").style.color=rod?"var(--warn)":r.conclusion==="success"?"var(--ok)":"var(--claret)";
+    $("roboSub").innerHTML=`Execução #${esc(r.run_number)} · ${esc(horaBR(r.run_started_at||r.created_at))} · <a href="${esc(r.html_url)}" target="_blank" rel="noopener">ver no GitHub</a>`;
+    const vis=passos.filter(p=>!/^(Set up job|Complete job|Post )/.test(p.name));
+    $("roboPassos").innerHTML=vis.map(p=>{const c=p.status!=="completed"?(p.status==="in_progress"?"run":""):p.conclusion==="success"?"ok":p.conclusion==="skipped"?"":"fail";
+      const s=p.started_at&&p.completed_at?Math.round((new Date(p.completed_at)-new Date(p.started_at))/1000)+" s":"";
+      return`<li><span class="ic ${c}">${c==="ok"?"✓":c==="fail"?"!":""}</span><span style="flex:1">${esc(p.name)}</span><span class="mute num">${s}</span></li>`}).join("");
+  }
+  $("roboHist").innerHTML=runs.slice().reverse().map(x=>`<a class="${x.status!=="completed"?"run":esc(x.conclusion)}" href="${esc(x.html_url)}" target="_blank" rel="noopener" title="#${esc(x.run_number)} · ${esc(horaBR(x.created_at))} · ${esc(x.conclusion||x.status)}"></a>`).join("");
+  $("roboProx").textContent="Próxima coleta automática: "+proximaTerca().toLocaleString("pt-BR",{weekday:"long",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  $("dadosInfo").textContent=dados?`Dados de ${horaBR(dados.gerado_em)} · edições ${dados.rpis[0]} a ${dados.rpis.at(-1)}`:"Ainda sem dados do painel: rode a coleta.";
+  $("bRodar").disabled=!!(r&&r.status!=="completed");
+}
+
+const etapa=id=>crm?.alvos?.[id]?.etapa||"novo";
+
+function render(){
+  renderRobo();
+  if(!dados){$("kpis").innerHTML="";$("alvos").innerHTML=`<tr><td colspan="5" class="vazio">Sem dados ainda. Clique em “Rodar coleta agora”.</td></tr>`;return}
+  const A=dados.alvos, E=dados.estatisticas;
+  const fila=A.filter(a=>a.sinalizado||(a.colisoes>0&&etapa(a.id)==="novo"));
+  const pag=A.filter(a=>etapa(a.id)==="pagante");
+  const receita=pag.reduce((s,a)=>s+Number(crm.alvos[a.id]?.valor||0),0);
+  $("kpis").innerHTML=[
+    [fmt(E.procuradores_distintos),"procuradores ativos nas edições lidas"],
+    [fmt(A.filter(a=>!a.sinalizado).length),"escritórios na lista de alvos"],
+    [fmt(E.pedidos_abertos_para_oposicao),"pedidos ainda no prazo de oposição"],
+    [fmt(A.filter(a=>a.colisoes>0).length),"alvos com amostra pronta"],
+    [fmt(fila.length),"esperando sua decisão",fila.length>0],
+    [`${fmt(pag.length)} · R$ ${receita.toLocaleString("pt-BR",{minimumFractionDigits:2})}`,"pagantes · receita mensal"]
+  ].map(([v,l,al])=>`<div class="card kpi${al?" alerta":""}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
+
+  const cont=ETAPAS.map(e=>[e,A.filter(a=>!a.sinalizado&&etapa(a.id)===e).length]);const mx=Math.max(1,...cont.map(c=>c[1]));
+  $("funil").innerHTML=cont.map(([e,n])=>`<div class="barra"><span>${esc(e)}</span><i style="width:${Math.max(n?3:0,n/mx*100)}%;${e==="descartado"?"background:var(--line)":e==="pagante"?"background:var(--ok)":""}"></i><span class="q">${n}</span></div>`).join("");
+
+  $("filaN").textContent=fila.length;
+  $("fila").innerHTML=fila.length?fila.map(a=>a.sinalizado
+    ?`<li><div><b>${esc(a.procurador)}</b><br><span class="mute">Sinalizado: nome parecido com reclamações públicas. Fica fora até você decidir.</span></div><button class="btn" data-lib="${esc(a.id)}">Liberar</button></li>`
+    :`<li><div><b>${esc(a.procurador)}</b><br><span class="mute">${a.colisoes} colisões encontradas · ${fmt(a.processos)} processos</span></div><button class="btn" data-ver="${esc(a.id)}">Ver amostra</button><button class="btn pri" data-apr="${esc(a.id)}">Aprovar contato</button><button class="btn del" data-desc="${esc(a.id)}">Descartar</button></li>`).join(""):`<li class="vazio">Nada pendente.</li>`;
+
+  const fs=$("fStatus");if(fs.options.length===1)fs.insertAdjacentHTML("beforeend",ETAPAS.map(e=>`<option>${esc(e)}</option>`).join("")+`<option value="sinalizado">sinalizados</option>`);
+  renderAlvos();renderFicha();
+  const fm=Math.max(1,...dados.faixas.map(f=>f.procuradores));
+  $("faixas").innerHTML=dados.faixas.map(f=>`<div class="barra"><span>${esc(f.faixa)} processos</span><i style="width:${f.procuradores/fm*100}%;${f.faixa.startsWith("50–")||f.faixa.startsWith("200–")?"":"background:var(--line)"}"></i><span class="q">${fmt(f.procuradores)}</span></div>`).join("")+`<p class="mute">Em destaque: a faixa-alvo (50 a 499).</p>`;
+  $("log").innerHTML=(crm.log||[]).slice(0,25).map(l=>`<li><time>${esc(horaBR(l.quando))}</time>${esc(l.acao)} — ${esc(l.detalhe)}</li>`).join("")||`<li class="vazio">Sem atividades ainda.</li>`;
+}
+function renderAlvos(){
+  const q=$("busca").value.trim().toLowerCase(),f=$("fStatus").value;
+  const lista=dados.alvos.filter(a=>(f==="sinalizado"?a.sinalizado:!f||etapa(a.id)===f)&&(!q||(a.procurador+" "+a.exemplos.join(" ")).toLowerCase().includes(q)));
+  $("alvos").innerHTML=lista.map(a=>`<tr data-id="${esc(a.id)}" class="${a.id===sel?"sel":""}"><td><b>${esc(a.procurador)}</b>${a.sinalizado?' <span class="pill" style="color:var(--claret)">sinalizado</span>':""}<br><span class="mute">${esc(a.exemplos.join(" · "))}</span></td><td class="num">${fmt(a.processos)}</td><td class="num">${fmt(a.novos_pedidos)}</td><td class="num">${fmt(a.colisoes)}</td><td><span class="pill">${esc(etapa(a.id))}</span></td></tr>`).join("")||`<tr><td colspan="5" class="vazio">Nenhum escritório com esse filtro.</td></tr>`;
+}
+function textoAmostra(a,lista){
+  return `Colisões encontradas para marcas representadas por ${a.procurador}\n(pedidos de terceiros ainda dentro do prazo de 60 dias para oposição)\n\n`+lista.map(c=>`• ${c.marca_cliente} (proc. ${c.processo_cliente}) x ${c.marca_nova} (proc. ${c.processo_novo}, RPI ${c.rpi}) — nota ${c.nota}, ${c.motivo}. Prazo até ${dataBR(c.prazo_seguro)}.`).join("\n")+`\n\nTriagem automática a partir da RPI do INPI; a decisão de opor é do agente.`;
+}
+function renderFicha(){
+  const a=dados?.alvos.find(x=>x.id===sel);if(!a){$("ficha").innerHTML=`<p class="vazio">Escolha um escritório na lista para ver a amostra de colisões.</p>`;return}
+  const c=crm.alvos[a.id]||{};const lista=dados.amostras[a.id]||[];
+  $("ficha").innerHTML=`<h3>${esc(a.procurador)}</h3>
+  <div class="mute">${fmt(a.processos)} processos em ${a.edicoes} edições · ${fmt(a.carteira_visivel)} marcas visíveis na carteira · ${fmt(a.novos_pedidos)} pedidos novos</div>
+  <div class="linha"><span class="pill">${esc(etapa(a.id))}</span>${a.sinalizado?'<span class="pill" style="color:var(--claret)">sinalizado</span>':""}</div>
+  <label for="cEtapa">Etapa no funil</label><select id="cEtapa">${ETAPAS.map(e=>`<option ${e===etapa(a.id)?"selected":""}>${esc(e)}</option>`).join("")}</select>
+  <label for="cEmail">E-mail profissional do escritório (do site dele)</label><input id="cEmail" type="email" value="${esc(c.email||"")}" placeholder="contato@escritorio.com.br">
+  <label for="cValor">Valor mensal se virar cliente (R$)</label><input id="cValor" type="number" min="0" step="0.5" value="${esc(c.valor||"")}" placeholder="98.50">
+  <label for="cNota">Anotações</label><textarea id="cNota">${esc(c.nota||"")}</textarea>
+  <div class="linha"><button class="btn pri" id="cSalvar">Salvar ficha</button><button class="btn" id="cCopiar" ${lista.length?"":"disabled"}>Copiar amostra como texto</button></div>
+  <h3 style="font-size:17px;margin-top:16px">Amostra: ${a.colisoes} colisões (mostrando ${lista.length})</h3>
+  <div class="scroll" style="max-height:380px"><table class="tab stack"><thead><tr><th>Nota</th><th>Marca do cliente</th><th>Pedido novo</th><th>Prazo</th></tr></thead><tbody>${lista.map(x=>`<tr><td class="nota ${x.nota>=85?"alta":""}">${x.nota}</td><td><b>${esc(x.marca_cliente)}</b><br><span class="mute">${esc(x.processo_cliente)} · cl. ${esc((x.classes_cliente||[]).join(", "))}</span></td><td><b>${esc(x.marca_nova)}</b><br><span class="mute">${esc(x.processo_novo)} · ${esc(x.titular_novo)} · cl. ${esc((x.classes_novas||[]).join(", "))}</span><br><span class="mute">${esc(x.motivo)}</span></td><td class="prazo ${x.dias_restantes<=15?"urg":""}">${dataBR(x.prazo_seguro)}<br><span class="mute">${x.dias_restantes} dias</span></td></tr>`).join("")||`<tr><td colspan="4" class="vazio">Nenhuma colisão no prazo para este escritório.</td></tr>`}</tbody></table></div>`;
+  $("cSalvar").onclick=()=>{const novo={...c,etapa:$("cEtapa").value,email:$("cEmail").value.trim(),valor:$("cValor").value,nota:$("cNota").value,atualizado:new Date().toISOString()};
+    const mudou=novo.etapa!==etapa(a.id);crm.alvos[a.id]=novo;salvarCrm(mudou?"etapa":"ficha",`${a.procurador}${mudou?" → "+novo.etapa:""}`)};
+  $("cCopiar").onclick=async()=>{try{await navigator.clipboard.writeText(textoAmostra(a,lista));$("cCopiar").textContent="Copiado"}catch(e){$("cCopiar").textContent="Não deu para copiar"}};
+}
+
+document.addEventListener("click",async ev=>{
+  const t=ev.target.closest("[data-id],[data-ver],[data-apr],[data-desc],[data-lib]");if(!t)return;
+  const id=t.dataset.id||t.dataset.ver||t.dataset.apr||t.dataset.desc||t.dataset.lib;const a=dados.alvos.find(x=>x.id===id);if(!a)return;
+  if(t.dataset.id||t.dataset.ver){sel=id;renderAlvos();renderFicha();if(t.dataset.ver)$("ficha").scrollIntoView({behavior:"smooth"});return}
+  if(t.dataset.apr||t.dataset.desc){const e=t.dataset.apr?"aprovado para contato":"descartado";crm.alvos[id]={...(crm.alvos[id]||{}),etapa:e,atualizado:new Date().toISOString()};t.disabled=true;await salvarCrm(e,a.procurador);return}
+  if(t.dataset.lib){t.disabled=true;try{const f=await gh(`contents/${ARQ_SINAL}`);const txt=deb64(f.content);const norm=s=>s.normalize("NFKD").replace(/[^\w]/g,"").toUpperCase();
+    const novo=txt.split("\n").filter(l=>l.startsWith("#")||norm(l)!==norm(a.procurador)).join("\n");
+    await gh(`contents/${ARQ_SINAL}`,{method:"PUT",body:JSON.stringify({message:`painel: liberar ${a.procurador}`,content:b64(novo),sha:f.sha})});
+    a.sinalizado=false;await salvarCrm("liberado",`${a.procurador} (vale a partir da próxima coleta)`)}catch(e){alert2(e.message)}}
+});
+$("busca").oninput=renderAlvos;$("fStatus").onchange=renderAlvos;
+$("bAtualizar").onclick=carregarTudo;
+$("bRodar").onclick=async()=>{$("bRodar").disabled=true;try{await gh(`actions/workflows/${WF}/dispatches`,{method:"POST",body:JSON.stringify({ref:"main",inputs:{ultimas:"8"}})});
+  estado("coleta disparada…",true);crm&&await salvarCrm("coleta","disparada pelo painel");setTimeout(atualizarRobo,4000)}catch(e){alert2(e.message);$("bRodar").disabled=false}};
+
+function mostrarSetup(msg){$("setup").hidden=false;$("app").hidden=true;$("fRepo").value=cfg.repo||"sergiohmendess/prazo60-robo";$("setupErro").textContent=msg||""}
+$("bConfig").onclick=()=>mostrarSetup();
+$("bSalvar").onclick=async()=>{cfg={repo:$("fRepo").value.trim(),token:$("fToken").value.trim()||cfg.token};
+  try{await gh("");try{localStorage.setItem("prazo60",JSON.stringify(cfg))}catch(e){}$("setup").hidden=true;$("app").hidden=false;carregarTudo()}catch(e){$("setupErro").textContent="Não conectou: "+e.message}};
+$("bEsquecer").onclick=()=>{try{localStorage.removeItem("prazo60")}catch(e){}cfg={repo:"",token:""};$("fToken").value="";$("setupErro").textContent="Token apagado deste navegador."};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&cfg.token)carregarTudo()});
+
+if(cfg.token&&cfg.repo){$("app").hidden=false;carregarTudo()}else mostrarSetup();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- RPI fictícia para testar o painel: dois escritórios com marcas que colidem entre si. -->
+<revista numero="9998" data="01/12/2026">
+  <processo numero="800000001" data-deposito="01/03/2025">
+    <despachos><despacho codigo="IPAS158" nome="Concessão de registro"/></despachos>
+    <titulares><titular nome-razao-social="Cliente Antigo Ltda" pais="BR" uf="SP"/></titulares>
+    <marca apresentacao="Nominativa" natureza="De Produto"><nome>NUTRIMAX</nome></marca>
+    <classe-nice codigo="29" edicao="12"/>
+    <procurador>ALFA MARCAS LTDA</procurador>
+  </processo>
+  <processo numero="800000002" data-deposito="01/09/2026">
+    <despachos><despacho codigo="IPAS009" nome="Publicação de pedido de registro para oposição"/></despachos>
+    <titulares><titular nome-razao-social="Concorrente Novo ME" pais="BR" uf="RJ"/></titulares>
+    <marca apresentacao="Nominativa" natureza="De Produto"><nome>NUTRIMAIS</nome></marca>
+    <classe-nice codigo="29" edicao="12"/>
+    <procurador>BETA PATENTES LTDA</procurador>
+  </processo>
+  <processo numero="800000003" data-deposito="02/09/2026">
+    <despachos><despacho codigo="IPAS009" nome="Publicação de pedido de registro para oposição"/></despachos>
+    <titulares><titular nome-razao-social="Outro Cliente Alfa" pais="BR" uf="SP"/></titulares>
+    <marca apresentacao="Nominativa" natureza="De Produto"><nome>SOLARIS</nome></marca>
+    <classe-nice codigo="9" edicao="12"/>
+    <procurador>Alfa Marcas Ltda</procurador>
+  </processo>
+  <processo numero="800000004" data-deposito="03/09/2026">
+    <despachos><despacho codigo="IPAS009" nome="Publicação de pedido de registro para oposição"/></despachos>
+    <titulares><titular nome-razao-social="Gama Comércio" pais="BR" uf="MG"/></titulares>
+    <marca apresentacao="Nominativa" natureza="De Produto"><nome>PETRA</nome></marca>
+    <classe-nice codigo="19" edicao="12"/>
+    <procurador>DIREÇÃO MARCAS E PATENTES LTDA</procurador>
+  </processo>
+</revista>
