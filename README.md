@@ -60,5 +60,6 @@ tests/             40 testes, incluindo 30 casos de casamento
 
 - Só compara o elemento nominativo; marcas figurativas sem nome ficam de fora.
 - A nota é triagem para o agente decidir, não parecer jurídico.
-- O padrão de endereço `revistas.inpi.gov.br/txt/RM<numero>.zip` precisa ser confirmado
-  na primeira execução no GitHub.
+- Endereço confirmado no portal do INPI em 08/12/2026: `revistas.inpi.gov.br/txt/RM<numero>.zip`.
+  Quando a edição da semana ainda não saiu, o INPI responde com uma página HTML; o coletor
+  pula essa edição. Se as 3 mais recentes faltarem, o job falha e avisa.
